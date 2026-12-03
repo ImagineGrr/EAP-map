@@ -114,7 +114,7 @@ const PU=()=>26*U; /* graticule margin */
 const GR=['#1a9640','#a6d96a','#ffffbf','#fdae61','#d7191c'];
 const brk=b=>v=>{let k=0;while(k<b.length&&v>b[k])k++;return k};
 const TT={
-vic:{n:'Vicinity map',title:'Vicinity Map',vic:true},
+vic:{n:'Vicinity map',title:'Vicinity Map',vic:true,cols:['#2f6fed'],idx:()=>0,valid:v=>v!==0,u:'',st:{color:'#e11d48',fillColor:'#e11d48',fillOpacity:.15,weight:2}},
 depth:{n:'Maximum depth map',title:'Maximum Inundation Map',head:'Maximum Depth (m)',tankFirst:true,
  cols:GR,labels:['<= 1','1 - 2','2 - 4','4 - 5','> 5'],idx:brk([1,2,4,5]),valid:v=>v>0,u:'m'},
 vel:{n:'Maximum velocity map',title:'Maximum Velocity Map',head:'Maximum Velocity (m/s)',
@@ -130,7 +130,7 @@ const zr=z=>`${(z-31)*6}–${(z-30)*6}°E`;
 $('crs').innerHTML='<option value="">Auto-detect from file</option><option value="geo">Lat/Lon – WGS84 (degrees)</option><option value="3857">Web Mercator (EPSG:3857)</option><optgroup label="UTM – WGS84 (North)">'+[42,43,44,45,46,47].map(z=>`<option value="utm:${z}">UTM Zone ${z}N (${zr(z)})</option>`).join('')+'</optgroup><optgroup label="UTM – Kalianpur 1975 (North)">'+[43,44,45,46].map(z=>`<option value="kal:${z}">Kalianpur UTM Zone ${z}N (${zr(z)})</option>`).join('')+'</optgroup>';
 function crsDef(v){if(!v)return'';if(v=='geo')return'GEO';if(v=='3857')return'EPSG:3857';const[k,z]=v.split(':');
 return k=='utm'?`+proj=utm +zone=${z} +datum=WGS84 +units=m +no_defs`:`+proj=utm +zone=${z} +ellps=evrst30 +towgs84=295,736,257,0,0,0,0 +units=m +no_defs`}
-function hint(){$('fhint').textContent=$('type').value=='vic'?'Tank point file (optional) – .zip shapefile, .shp+.dbf+.prj or .geojson. Or just enter latitude / longitude under Sheet details.':'File(s) – .tif/.tiff, .zip shapefile, or .shp+.dbf+.prj, .geojson'}hint();
+function hint(){$('fhint').textContent=$('type').value=='vic'?'File (optional) – .tif/.tiff, .zip shapefile, .shp+.dbf+.prj or .geojson. A point file sets the tank location; or just enter latitude / longitude under Sheet details.':'File(s) – .tif/.tiff, .zip shapefile, or .shp+.dbf+.prj, .geojson'}hint();
 
 /* ---- map ---- */
 const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.25}).setView([22,79],5);
@@ -213,25 +213,27 @@ if(z){const r=await shp(await z.arrayBuffer());return Array.isArray(r)?{type:'Fe
 const j=fs.find(x=>/\.(geo)?json$/i.test(x.name));if(j)return JSON.parse(await j.text());
 const g=e=>fs.find(x=>x.name.toLowerCase().endsWith(e)),s=g('.shp'),d=g('.dbf'),p=g('.prj');if(!s)throw Error('No .shp / .zip / .geojson file selected.');
 const gm=shp.parseShp(await s.arrayBuffer(),p?await p.text():undefined);return shp.combine([gm,d?shp.parseDbf(await d.arrayBuffer()):[]])}
-async function mkVector(fs,t,m){const gj=await readVec(fs),F=gj.features||[];if(!F.length)throw Error('No features found.');
+async function mkVector(fs,t,m,gj0){const gj=gj0||await readVec(fs),F=gj.features||[];if(!F.length)throw Error('No features found.');
 const fields=Object.keys(F[0].properties||{}).filter(k=>F.slice(0,300).every(f=>f.properties&&f.properties[k]!==null&&f.properties[k]!==''&&isFinite(+f.properties[k])));
-const o={gj,fields,field:fields[0]||'',lyr:null,m,
+const o={gj,fields:t.idx?fields:[],field:t.idx?fields[0]||'':'',lyr:null,m,
 build(){if(o.lyr&&o.map)o.m.removeLayer(o.lyr);
-const sty=f=>{if(!o.field)return t.st;const c=t.cols[t.idx(+f.properties[o.field])];return{...t.st,color:'#333',fillColor:c,fillOpacity:.9,weight:.6}};
+const sty=f=>{if(!o.field||!t.idx)return t.st;const c=t.cols[t.idx(+f.properties[o.field])];return{...t.st,color:'#333',fillColor:c,fillOpacity:.9,weight:.6}};
 o.lyr=L.geoJSON(gj,{style:sty,pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,...sty(f)}),onEachFeature:(f,l)=>{const p=f.properties||{},k=Object.keys(p).slice(0,8);if(k.length)l.bindPopup(k.map(x=>`<b>${x}</b>: ${p[x]}`).join('<br>'))}});
 o.bounds=o.lyr.getBounds()}};o.build();return o}
 function firstPt(g){for(const f of g.features||[]){let c=f.geometry&&f.geometry.coordinates;while(Array.isArray(c)&&Array.isArray(c[0]))c=c[0];if(c&&isFinite(c[0])&&isFinite(c[1]))return[c[1],c[0]]}}
-async function mkVic(fs){let la=parseFloat($('f_lat').value),lo=parseFloat($('f_lon').value);
-if(fs.length){const p=firstPt(await readVec(fs));if(!p)throw Error('No point found in the file.');[la,lo]=p;setF('lat',la.toFixed(6));setF('lon',lo.toFixed(6))}
-if(!isFinite(la)||!isFinite(lo))throw Error('Choose a tank point file, or enter the latitude and longitude under Sheet details.');
+async function mkVic(fs,t){let la=parseFloat($('f_lat').value),lo=parseFloat($('f_lon').value);
+if(fs.length){const gj=await readVec(fs),F=gj.features||[];
+if(F.length&&F.every(f=>f.geometry&&/Point/.test(f.geometry.type))){const p=firstPt(gj);[la,lo]=p;setF('lat',la.toFixed(6));setF('lon',lo.toFixed(6))}
+else{const o=await mkVector(fs,t,map,gj);o.name=fs[0].name;return o}}
+if(!isFinite(la)||!isFinite(lo))throw Error('Enter the tank latitude and longitude under Sheet details, or choose a file.');
 return{lyr:L.layerGroup(),bounds:[[la-.06,lo-.06],[la+.06,lo+.06]],name:fs[0]?fs[0].name:'Tank location'}}
 
 /* ---- layer management ---- */
 const LY=[];let uid=0;const msg=m=>$('msg').textContent=m||'';
 async function addLayer(){msg('');const fs=[...$('files').files],tk=$('type').value,t=TT[tk];
 if(tk!='vic'&&!fs.length)return msg('Choose file(s) first.');msg('Loading…');
-try{let o;const tf=tk=='vic'?null:fs.find(x=>/\.tiff?$/i.test(x.name));
-if(tk=='vic')o=await mkVic(fs);else{o=tf?await mkRaster(tf,t,$('crs').value):await mkVector(fs,t,map);o.name=(tf||fs[0]).name}
+try{let o;const tf=fs.find(x=>/\.tiff?$/i.test(x.name));
+if(tk=='vic'&&!tf)o=await mkVic(fs,t);else{o=tf?await mkRaster(tf,t,$('crs').value):await mkVector(fs,t,map);o.name=(tf||fs[0]).name;if(tk=='vic'&&tf)o.lyr.setOpacity(.6)}
 Object.assign(o,{id:++uid,m:map,t,tk,tf,vis:true,map:true,raster:!!tf});
 if(tk=='vic'){if($('base').value!='r')setBase('r')}else if($('base').value=='r')setBase('g');
 o.lyr.addTo(map);LY.push(o);map.fitBounds(o.bounds,{padding:[20,20]});msg('');draw()}catch(e){console.error(e);msg(e.message||String(e))}}
