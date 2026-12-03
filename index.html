@@ -37,13 +37,13 @@ main{flex:1;padding:14px;overflow:auto;min-width:0}
 /* right-hand panel (depth / velocity / vulnerability templates) */
 #side{flex:0 0 26%;display:flex;flex-direction:column;padding:calc(var(--u)*26) calc(var(--u)*8) calc(var(--u)*26) 0;min-width:0}
 #sheet.vic #side{display:none}
-#sbox{flex:1;display:flex;flex-direction:column;border:calc(var(--u)*2.2) solid #000;min-height:0}
+#sbox{flex:1;display:flex;flex-direction:column;border:calc(var(--u)*2.2) solid #000}
 #sbox>div{border-top:calc(var(--u)*2.2) solid #000}#sbox>div:first-child{border-top:0}
 #tbox{text-align:center;font-weight:700;font-size:calc(var(--u)*17.5);line-height:1.3;padding:calc(var(--u)*18) calc(var(--u)*6)}
 #tbox .g{height:calc(var(--u)*22)}
-#lbox{flex:1;display:flex;flex-direction:column;padding:calc(var(--u)*14) calc(var(--u)*8);min-height:0}
+#lbox{flex:1 0 auto;display:flex;flex-direction:column;padding:calc(var(--u)*14) calc(var(--u)*8)}
 #lbox .h{text-align:center;font-size:calc(var(--u)*19);margin:calc(var(--u)*2) 0 calc(var(--u)*6)}
-#lbox .it{display:flex;flex-direction:column;gap:calc(var(--u)*19);margin-bottom:calc(var(--u)*14)}#lbox.vu .it{gap:calc(var(--u)*7)}
+#lbox .it{display:flex;flex-direction:column;gap:calc(var(--u)*19);margin-bottom:calc(var(--u)*14)}#lbox.vu .it{gap:calc(var(--u)*5);margin-bottom:calc(var(--u)*8)}#lbox.vu .r{font-size:calc(var(--u)*11);line-height:1.15;padding-left:calc(var(--u)*8);gap:calc(var(--u)*10)}#lbox.vu .h{margin-bottom:calc(var(--u)*8)}
 #lbox .r{display:flex;align-items:center;gap:calc(var(--u)*12);padding-left:calc(var(--u)*14);font-size:calc(var(--u)*12.5);line-height:1.2}
 #lbox .r i{flex:none;width:calc(var(--u)*24);height:calc(var(--u)*24);display:block;border:calc(var(--u)*1) solid #444}
 .tk{display:flex;align-items:center;gap:calc(var(--u)*10);padding-left:calc(var(--u)*10);font-size:calc(var(--u)*11.5);margin:calc(var(--u)*4) 0}
@@ -115,7 +115,7 @@ const GR=['#1a9640','#a6d96a','#ffffbf','#fdae61','#d7191c'];
 const brk=b=>v=>{let k=0;while(k<b.length&&v>b[k])k++;return k};
 const TT={
 vic:{n:'Vicinity map',title:'Vicinity Map',vic:true,cols:['#2f6fed'],idx:()=>0,valid:v=>v!==0,u:'',st:{color:'#e11d48',fillColor:'#e11d48',fillOpacity:.15,weight:2}},
-depth:{n:'Maximum depth map',title:'Maximum Inundation Map',head:'Maximum Depth (m)',tankFirst:true,
+depth:{n:'Maximum depth map',title:'Maximum Inundation Map',head:'Maximum Depth (m)',
  cols:GR,labels:['<= 1','1 - 2','2 - 4','4 - 5','> 5'],idx:brk([1,2,4,5]),valid:v=>v>0,u:'m'},
 vel:{n:'Maximum velocity map',title:'Maximum Velocity Map',head:'Maximum Velocity (m/s)',
  cols:GR,labels:['<= 1','1 - 2','2 - 3','3 - 4','> 4'],idx:brk([1,2,3,4]),valid:v=>v>0,u:'m/s'},
