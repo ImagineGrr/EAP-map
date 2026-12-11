@@ -23,6 +23,8 @@ button.s{background:#667;margin-left:4px}
 .edbox label{margin:6px 0 2px;font-size:12px}
 .crow{display:flex;align-items:center;gap:4px;margin-top:5px}
 .crow input[type=color],.srow input[type=color]{flex:none;width:28px;height:26px;padding:1px;border:1px solid #aab;border-radius:4px;background:#fff;cursor:pointer}
+.crow .csw{flex:none;width:24px;height:24px;border:1px solid #556;border-radius:3px;display:block}
+.rbar{height:12px;border-radius:3px;border:1px solid #889;margin-top:5px}
 .crow input[type=number]{width:52px;flex:none;padding:4px;font-size:12px}
 .crow input[type=text],.crow textarea{flex:1;min-width:0;padding:4px;font-size:12px}
 .crow .tag{flex:none;font-size:11px;color:#556;min-width:34px;text-align:center}
@@ -131,20 +133,63 @@ const PU=()=>26*U; /* graticule margin */
 
 /* ---- the three map templates + vicinity. Colours / classes / texts follow the 71.docx templates ---- */
 const GR=['#1a9640','#a6d96a','#ffffbf','#fdae61','#d7191c'];
+const PALS={
+  gyr:['#1a9640','#a6d96a','#ffffbf','#fdae61','#d7191c'],
+  yor:['#ffffb2','#fecc5c','#fd8d3c','#f03b20','#bd0026'],
+  blues:['#eff3ff','#bdd7e7','#6baed6','#3182bd','#08519c'],
+  cbp:['#e0f3f8','#74add1','#4575b4','#5e4fa2','#3b0f70'],
+  greens:['#edf8e9','#bae4b3','#74c476','#31a354','#006d2c'],
+  reds:['#fee5d9','#fcae91','#fb6a4a','#de2d26','#a50f15'],
+  viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],
+  cool:['#3b4cc0','#7b9ff9','#dddcdc','#f4987a','#b40426']
+};
 const DEF_TT={
 vic:{n:'Vicinity map',short:'Vicinity',title:'Vicinity Map',vic:true,cols:['#2f6fed'],valid:v=>v!==0,u:'',
  st:{color:'#e11d48',fillColor:'#e11d48',fillOpacity:.15,weight:2},tankCol:'#0df3cc',tankTxtCol:'#e00000',tankLbl:'{name} Location',showTank:true},
 depth:{n:'Maximum depth map',short:'Depth',title:'Maximum Inundation Map',head:'Maximum Depth (m)',
+ pal:'def',rev:false,cLow:'#1a9640',cMid:'#ffffbf',cHigh:'#d7191c',
  cols:[...GR],breaks:[1,2,4,5],labels:['<= 1','1 - 2','2 - 4','4 - 5','> 5'],valid:v=>v>0,u:'m',
  st:{color:'#333333',fillColor:'#d7191c',fillOpacity:.85,weight:.6},tankCol:'#0df3cc',tankLbl:'{name} Location',showTank:true},
 vel:{n:'Maximum velocity map',short:'Velocity',title:'Maximum Velocity Map',head:'Maximum Velocity (m/s)',
+ pal:'def',rev:false,cLow:'#1a9640',cMid:'#ffffbf',cHigh:'#d7191c',
  cols:[...GR],breaks:[1,2,3,4],labels:['<= 1','1 - 2','2 - 3','3 - 4','> 4'],valid:v=>v>0,u:'m/s',
  st:{color:'#333333',fillColor:'#d7191c',fillOpacity:.85,weight:.6},tankCol:'#0df3cc',tankLbl:'{name} Location',showTank:true},
 vuln:{n:'Vulnerability map',short:'Vulnerability',title:'Vulnerability Map',head:'Hazard Classification',
+ pal:'def',rev:false,cLow:'#139944',cMid:'#ffdd99',cHigh:'#dd1718',
  cols:['#139944','#8cca65','#daf09e','#ffdd99','#f49054','#dd1718'],
  labels:['H1 – Generally safe for Vehicles people And buildings','H2 – Unsafe for small vehicles','H3 – Unsafe for vehicles, children and Elderly','H4 – Unsafe for people and vehicles','H5 – Unsafe for vehicles and people. All buildings types considering vulnerable to structural damage','H6 – Unsafe for vehicles and people. All buildings types considering vulnerable to failure'],
  valid:v=>v>=.5,u:'class',st:{color:'#333333',fillColor:'#dd1718',fillOpacity:.85,weight:.6},tankCol:'#0df3cc',tankLbl:'{name} Location',showTank:true}};
 
+const hex=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
+function rampStops(k,T=TT[k]){
+  let s=T.pal==='custom2'?[T.cLow||'#1a9640',T.cHigh||'#d7191c']:
+    T.pal==='custom3'?[T.cLow||'#1a9640',T.cMid||'#ffffbf',T.cHigh||'#d7191c']:
+    (PALS[T.pal]||DEF_TT[k].cols);
+  return T.rev?[...s].reverse():[...s];
+}
+function sampleRamp(stops,t){
+  if(stops.length<=1)return stops[0]||'#888888';
+  const x=Math.min(1,Math.max(0,t))*(stops.length-1),j=Math.min(stops.length-2,Math.floor(x)),f=x-j;
+  const a=hex(stops[j]),b=hex(stops[j+1]);
+  return'#'+[0,1,2].map(c=>Math.round(a[c]+(b[c]-a[c])*f).toString(16).padStart(2,'0')).join('');
+}
+function computeCols(k){
+  const T=TT[k],D=DEF_TT[k];
+  if(!T||T.vic)return;
+  const n=T.labels.length,stops=rampStops(k,T);
+  const isDef=T.pal==='def'&&!T.rev&&n===D.cols.length&&(!T.breaks||JSON.stringify(T.breaks)===JSON.stringify(D.breaks));
+  if(isDef){T.cols=D.cols.slice();return}
+  if(n<=1){T.cols=[sampleRamp(stops,.5)];return}
+  if(T.breaks&&T.breaks.length===n-1){
+    const b=T.breaks,m=b.length,span=m>1?Math.abs(b[m-1]-b[0])/(m-1):Math.max(Math.abs(b[0])*.5,1);
+    const r0=b[0]>0?b[0]/2:b[0]-span/2,rm=b[m-1]+span/2,den=rm-r0;
+    const reps=[r0,...b.slice(1).map((v,i)=>(b[i]+v)/2),rm];
+    T.cols=reps.map((r,i)=>sampleRamp(stops,den>0?(r-r0)/den:i/(n-1)));
+  }else{
+    T.cols=Array.from({length:n},(_,i)=>sampleRamp(stops,i/(n-1)));
+  }
+  if(T.st)T.st.fillColor=T.cols[T.cols.length-1];
+}
 const cloneCfg=o=>JSON.parse(JSON.stringify(o));
 function attachFns(k,t){
   t.valid=DEF_TT[k].valid;
@@ -154,15 +199,20 @@ function attachFns(k,t){
 }
 const TT={};
 function loadStyles(){
-  let saved={};try{saved=JSON.parse(localStorage.getItem('eap2_styles_v1')||'{}')||{}}catch(_){}
+  let saved={};try{saved=JSON.parse(localStorage.getItem('eap2_styles_v2')||'{}')||{}}catch(_){}
   for(const k of Object.keys(DEF_TT)){
     const d=cloneCfg(DEF_TT[k]),s=saved[k];
     if(s&&typeof s==='object'){
       if(typeof s.title==='string')d.title=s.title;
       if(typeof s.head==='string'&&'head'in d)d.head=s.head;
-      if(Array.isArray(s.cols)&&s.cols.length)d.cols=s.cols.slice();
-      if(Array.isArray(s.labels)&&s.labels.length===d.cols.length)d.labels=s.labels.slice();
-      if(Array.isArray(s.breaks)&&'breaks'in d&&s.breaks.length===Math.max(0,d.cols.length-1))d.breaks=s.breaks.map(Number);
+      if(typeof s.pal==='string'&&'pal'in d)d.pal=s.pal;
+      if(typeof s.rev==='boolean'&&'rev'in d)d.rev=s.rev;
+      if(typeof s.cLow==='string')d.cLow=s.cLow;
+      if(typeof s.cMid==='string')d.cMid=s.cMid;
+      if(typeof s.cHigh==='string')d.cHigh=s.cHigh;
+      if(Array.isArray(s.labels)&&s.labels.length)d.labels=s.labels.slice();
+      if(Array.isArray(s.breaks)&&'breaks'in d&&s.breaks.length===Math.max(0,d.labels.length-1))d.breaks=s.breaks.map(Number);
+      if(k==='vic'&&Array.isArray(s.cols)&&s.cols.length)d.cols=s.cols.slice();
       if(s.st&&typeof s.st==='object')d.st={...d.st,...s.st};
       if(typeof s.tankCol==='string')d.tankCol=s.tankCol;
       if(typeof s.tankTxtCol==='string'&&'tankTxtCol'in d)d.tankTxtCol=s.tankTxtCol;
@@ -170,15 +220,16 @@ function loadStyles(){
       if(typeof s.showTank==='boolean')d.showTank=s.showTank;
     }
     TT[k]=attachFns(k,d);
+    computeCols(k);
   }
 }
 function saveStyles(){
   const out={};
   for(const k of Object.keys(TT)){
-    const{n,short,title,head,cols,breaks,labels,st,tankCol,tankTxtCol,tankLbl,showTank}=TT[k];
-    out[k]={n,short,title,head,cols,breaks,labels,st,tankCol,tankTxtCol,tankLbl,showTank};
+    const{title,head,pal,rev,cLow,cMid,cHigh,cols,breaks,labels,st,tankCol,tankTxtCol,tankLbl,showTank}=TT[k];
+    out[k]={title,head,pal,rev,cLow,cMid,cHigh,cols,breaks,labels,st,tankCol,tankTxtCol,tankLbl,showTank};
   }
-  try{localStorage.setItem('eap2_styles_v1',JSON.stringify(out))}catch(_){}
+  try{localStorage.setItem('eap2_styles_v2',JSON.stringify(out))}catch(_){}
 }
 loadStyles();
 
@@ -249,7 +300,6 @@ s.innerHTML=h}
 function upd(){grat();scl()}
 
 /* ---- rasters ---- */
-const hex=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16));
 async function mkRaster(f,t,crs){
 const img=await(await GeoTIFF.fromArrayBuffer(await f.arrayBuffer())).getImage(),W=img.getWidth(),H=img.getHeight(),bb=img.getBoundingBox(),gk=img.getGeoKeys()||{};
 const sc=Math.min(1,1200/Math.max(W,H)),w=Math.max(1,Math.round(W*sc)),h=Math.max(1,Math.round(H*sc));
@@ -259,13 +309,13 @@ if(!def&&ep){if(ep>=32601&&ep<=32660)def=`+proj=utm +zone=${ep-32600} +datum=WGS
 const geo=fg||(!def&&bb[2]<=360&&bb[0]>=-360);if(!geo&&!def)throw Error('Coordinate system not recognised (EPSG '+ep+'). Pick the correct one in the "Raster coordinate system" dropdown and add the layer again.');
 const pj=geo?null:proj4(def);let lo=[1e9,1e9,-1e9,-1e9];
 if(geo)lo=[...bb];else for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){const p=pj.inverse([bb[0]+(bb[2]-bb[0])*i/20,bb[1]+(bb[3]-bb[1])*j/20]);lo=[Math.min(lo[0],p[0]),Math.min(lo[1],p[1]),Math.max(lo[2],p[0]),Math.max(lo[3],p[1])]}
-const ok=v=>isFinite(v)&&v!==nd&&Math.abs(v)<1e30&&t.valid(v);let any=false;
-for(let i=0;i<d.length;i++)if(ok(d[i])){any=true;break}
-if(!any)throw Error('No valid pixel values found.');
+const ok=v=>isFinite(v)&&v!==nd&&Math.abs(v)<1e30&&t.valid(v);let mn=Infinity,mx=-Infinity;
+for(let i=0;i<d.length;i++){const v=d[i];if(ok(v)){if(v<mn)mn=v;if(v>mx)mx=v}}
+if(!isFinite(mn))throw Error('No valid pixel values found.');
 const dl=lo[2]-lo[0],dt=lo[3]-lo[1],ml=(lo[1]+lo[3])/2,ar=dt/(dl*Math.cos(ml*Math.PI/180));
 let cw=1200,ch=Math.round(cw*ar);if(ch>1200){ch=1200;cw=Math.round(ch/ar)}cw=Math.max(cw,2);ch=Math.max(ch,2);
 const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d'),bn=[[lo[1],lo[0]],[lo[3],lo[2]]];
-const o={lyr:null,bounds:bn,
+const o={lyr:null,bounds:bn,range:()=>[mn,mx],
 build(){const C=t.cols.map(hex),im=cx.createImageData(cw,ch);
 for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const lon=lo[0]+(i+.5)/cw*dl,lat=lo[3]-(j+.5)/ch*dt;let x=lon,y=lat;if(!geo)[x,y]=pj.forward([lon,lat]);
 const c=Math.floor((x-bb[0])/(bb[2]-bb[0])*w),r=Math.floor((bb[3]-y)/(bb[3]-bb[1])*h);if(c<0||r<0||c>=w||r>=h)continue;const v=d[r*w+c];if(!ok(v))continue;
@@ -284,6 +334,7 @@ const gm=shp.parseShp(await s.arrayBuffer(),p?await p.text():undefined);return s
 async function mkVector(fs,t,m,gj0){const gj=gj0||await readVec(fs),F=gj.features||[];if(!F.length)throw Error('No features found.');
 const fields=Object.keys(F[0].properties||{}).filter(k=>F.slice(0,300).every(f=>f.properties&&f.properties[k]!==null&&f.properties[k]!==''&&isFinite(+f.properties[k])));
 const o={gj,fields:t.vic?[]:fields,field:t.vic?'':(fields[0]||''),lyr:null,m,opacity:.9,
+range(){if(!o.field)return null;let mn=Infinity,mx=-Infinity;for(const f of F){const v=+f.properties[o.field];if(isFinite(v)&&t.valid(v)){if(v<mn)mn=v;if(v>mx)mx=v}}return isFinite(mn)?[mn,mx]:null},
 build(){if(o.lyr&&o.map)o.m.removeLayer(o.lyr);
 const sty=f=>{if(!o.field||t.vic)return{...t.st,opacity:o.customOpa?o.opacity:1,fillOpacity:o.customOpa?o.opacity:t.st.fillOpacity};
 const c=t.cols[t.idx(+f.properties[o.field])]||t.cols[t.cols.length-1];
@@ -315,34 +366,20 @@ ${o.fields&&o.fields.length?`<br><select onchange="fld(${o.id},this.value)"><opt
 <br><button class="s" style="margin:4px 2px 0 0" onclick="map.fitBounds(G(${o.id}).bounds)">Zoom</button><button class="s" style="margin:4px 2px 0 0" onclick="selEd('${o.tk}',1)">Style</button><button class="s" style="margin:4px 0 0" onclick="rem(${o.id})">Remove</button></div>`).join('');sheet()}
 function tog(i,v){const o=G(i);o.vis=v;v?o.lyr.addTo(map):map.removeLayer(o.lyr);o.map=v;draw();renderEd()}
 function opa(i,v){const o=G(i);o.opacity=+v;o.customOpa=true;o.raster?o.lyr.setOpacity(+v):o.lyr.setStyle({opacity:+v,fillOpacity:+v})}
-function fld(i,v){const o=G(i);o.field=v;try{o.build();draw()}catch(e){msg(e.message)}}
+function fld(i,v){const o=G(i);o.field=v;try{o.build();draw();renderEd()}catch(e){msg(e.message)}}
 function rem(i){const o=G(i);map.removeLayer(o.lyr);LY.splice(LY.indexOf(o),1);draw();renderEd()}
 
-/* ---- style & legend editor (for all layer types) ---- */
+/* ---- style & legend editor (value-driven color ramps for all layer types) ---- */
 let editType=$('type').value,rastTimer=null;
-const PALS={
-  gyr:['#1a9640','#a6d96a','#ffffbf','#fdae61','#d7191c'],
-  blues:['#eff3ff','#bdd7e7','#6baed6','#3182bd','#08519c'],
-  reds:['#fee5d9','#fcae91','#fb6a4a','#de2d26','#a50f15'],
-  greens:['#edf8e9','#bae4b3','#74c476','#31a354','#006d2c'],
-  yor:['#ffffb2','#fecc5c','#fd8d3c','#f03b20','#bd0026'],
-  viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],
-  cool:['#3b4cc0','#7b9ff9','#dddcdc','#f4987a','#b40426']
-};
-function ramp(stops,n){
-  if(n<=1)return[stops[0]];
-  const rgb=stops.map(hex),out=[];
-  for(let i=0;i<n;i++){
-    const x=i/(n-1)*(rgb.length-1),j=Math.min(rgb.length-2,Math.floor(x)),f=x-j;
-    out.push('#'+[0,1,2].map(k=>Math.round(rgb[j][k]+(rgb[j+1][k]-rgb[j][k])*f).toString(16).padStart(2,'0')).join(''));
-  }
-  return out;
-}
 function autoLbl(breaks,n,i){
   if(!breaks||n<=1)return'All values';
   if(i===0)return'<= '+breaks[0];
   if(i===n-1)return'> '+breaks[n-2];
   return breaks[i-1]+' - '+breaks[i];
+}
+function syncSwatches(k){
+  const T=TT[k];
+  document.querySelectorAll('#ed .csw').forEach((el,i)=>{if(T.cols[i])el.style.background=T.cols[i]});
 }
 function applyEd(k,rebuildRast=true,immediateRast=false){
   saveStyles();sheet();
@@ -363,9 +400,10 @@ function edCol(k,i,v,imm){TT[k].cols[i]=v;applyEd(k,true,imm)}
 function edLbl(k,i,v){TT[k].labels[i]=v;applyEd(k,false)}
 function edBrk(k,i,v){
   const nVal=parseFloat(v);if(!isFinite(nVal))return;
-  const T=TT[k],oldB=T.breaks.slice(),n=T.cols.length;
+  const T=TT[k],oldB=T.breaks.slice(),n=T.labels.length;
   const auto=T.labels.map((l,idx)=>l===autoLbl(oldB,n,idx)||l.trim()==='');
   T.breaks[i]=nVal;
+  computeCols(k);syncSwatches(k);
   const lblInputs=document.querySelectorAll('#ed .clbl');
   for(let idx=0;idx<n;idx++){
     if(auto[idx]){T.labels[idx]=autoLbl(T.breaks,n,idx);if(lblInputs[idx])lblInputs[idx].value=T.labels[idx]}
@@ -376,40 +414,55 @@ function edBrk(k,i,v){
 function edAddCls(k){
   const T=TT[k];
   if(T.breaks){
-    const n=T.cols.length,last=n>1?T.breaks[n-2]:0,next=+(last+1).toFixed(3);
+    const n=T.labels.length,last=n>1?T.breaks[n-2]:0,next=+(last+1).toFixed(3);
     const oldB=T.breaks.slice(),wasAuto=T.labels[n-1]===autoLbl(oldB,n,n-1);
     T.breaks.push(next);
     if(wasAuto)T.labels[n-1]=autoLbl(T.breaks,n+1,n-1);
-    T.cols.push('#888888');
     T.labels.push(autoLbl(T.breaks,n+1,n));
   }else{
-    const idx=T.cols.length+1;
-    T.cols.push('#888888');
+    const idx=T.labels.length+1;
     T.labels.push(`H${idx} – Class ${idx}`);
   }
-  applyEd(k,true,true);renderEd();
+  computeCols(k);applyEd(k,true,true);renderEd();
 }
 function edRemCls(k,i){
-  const T=TT[k];if(T.cols.length<=1)return;
+  const T=TT[k];if(T.labels.length<=1)return;
   if(T.breaks){
-    const oldB=T.breaks.slice(),n=T.cols.length;
+    const oldB=T.breaks.slice(),n=T.labels.length;
     const auto=T.labels.map((l,idx)=>l===autoLbl(oldB,n,idx));
-    T.cols.splice(i,1);T.labels.splice(i,1);
+    T.labels.splice(i,1);
     const autoAfter=auto.filter((_,idx)=>idx!==i);
     if(i<T.breaks.length)T.breaks.splice(i,1);else T.breaks.pop();
-    for(let idx=0;idx<T.cols.length;idx++)if(autoAfter[idx])T.labels[idx]=autoLbl(T.breaks,T.cols.length,idx);
+    for(let idx=0;idx<T.labels.length;idx++)if(autoAfter[idx])T.labels[idx]=autoLbl(T.breaks,T.labels.length,idx);
   }else{
-    T.cols.splice(i,1);T.labels.splice(i,1);
+    T.labels.splice(i,1);
   }
-  applyEd(k,true,true);renderEd();
+  computeCols(k);applyEd(k,true,true);renderEd();
 }
-function edPal(k,p){
-  if(!p)return;
-  const T=TT[k],n=T.cols.length;
-  if(p==='rev')T.cols.reverse();
-  else if(p==='def'){const dc=DEF_TT[k].cols;T.cols=n===dc.length?dc.slice():ramp(dc,n)}
-  else if(PALS[p])T.cols=ramp(PALS[p],n);
-  applyEd(k,true,true);renderEd();
+function edRamp(k,prop,val,reRender){
+  TT[k][prop]=val;
+  computeCols(k);syncSwatches(k);
+  const rb=$('rbar');if(rb)rb.style.background=`linear-gradient(to right,${rampStops(k).join(',')})`;
+  applyEd(k,true,reRender);
+  if(reRender)renderEd();
+}
+function layerRange(k){
+  const o=[...LY].reverse().find(x=>x.tk===k&&x.vis&&x.range&&x.range())||[...LY].reverse().find(x=>x.tk===k&&x.range&&x.range());
+  return o?o.range():null;
+}
+function fitBreaks(k){
+  const rg=layerRange(k),T=TT[k];
+  if(!rg||!T.breaks)return;
+  const[mn,mx]=rg,n=T.labels.length;if(n<2||!(mx>mn))return;
+  const step=(mx-mn)/n,p=10**Math.floor(Math.log10(Math.max(1e-9,step)))/2;
+  const br=[];
+  for(let i=1;i<n;i++){
+    const raw=mn+i*step,rnd=+((Math.round(raw/p)*p).toPrecision(4));
+    br.push(i>1&&rnd<=br[i-2]?+(raw.toFixed(3)):rnd);
+  }
+  T.breaks=br;
+  T.labels=T.labels.map((_,i)=>autoLbl(T.breaks,n,i));
+  computeCols(k);applyEd(k,true,true);renderEd();
 }
 function edSt(k,prop,val,rast){
   TT[k].st[prop]=typeof DEF_TT[k].st[prop]==='number'?+val:val;
@@ -418,6 +471,7 @@ function edSt(k,prop,val,rast){
 function edTank(k,prop,val){TT[k][prop]=val;applyEd(k,false)}
 function resetStyle(k){
   TT[k]=attachFns(k,cloneCfg(DEF_TT[k]));
+  computeCols(k);
   LY.filter(o=>o.tk===k).forEach(o=>{o.t=TT[k]});
   applyEd(k,true,true);renderEd();
 }
@@ -429,29 +483,42 @@ function renderEd(){
   if(LY.some(x=>x.vis)&&act!==k)h+=`<div class="ednote">Editing <b>${TT[k].short}</b> (sheet currently shows <b>${TT[act].short}</b>).</div>`;
   h+=`<label>Map title</label><input type="text" value="${esc(T.title)}" oninput="edTitle('${k}',this.value)">`;
   if(!T.vic){
+    const stops=rampStops(k,T),rg=T.breaks?layerRange(k):null;
     h+=`<label>Legend heading</label><input type="text" value="${esc(T.head)}" oninput="edHead('${k}',this.value)">`;
-    h+=`<label>Classes &amp; colors</label><select onchange="edPal('${k}',this.value);this.value=''">
-      <option value="">Apply color palette…</option>
-      <option value="def">Default (${T.short})</option>
-      <option value="gyr">Green → Yellow → Red</option>
-      <option value="yor">Yellow → Orange → Red</option>
-      <option value="blues">Blues</option>
-      <option value="reds">Reds</option>
-      <option value="greens">Greens</option>
-      <option value="viridis">Viridis</option>
-      <option value="cool">Cool → Warm</option>
-      <option value="rev">Reverse current colors</option>
-    </select>`;
-    T.cols.forEach((c,i)=>{
-      const isLast=i===T.cols.length-1;
-      h+=`<div class="crow"><input type="color" title="Class color" value="${c}" oninput="edCol('${k}',${i},this.value,false)" onchange="edCol('${k}',${i},this.value,true)">`;
+    h+=`<label>Color ramp (auto-colored by value)</label>
+      <select onchange="edRamp('${k}','pal',this.value,true)">
+        <option value="def" ${T.pal==='def'?'selected':''}>Default (${T.short})</option>
+        <option value="gyr" ${T.pal==='gyr'?'selected':''}>Green → Yellow → Red</option>
+        <option value="yor" ${T.pal==='yor'?'selected':''}>Yellow → Orange → Red</option>
+        <option value="blues" ${T.pal==='blues'?'selected':''}>Blues</option>
+        <option value="cbp" ${T.pal==='cbp'?'selected':''}>Cyan → Blue → Purple</option>
+        <option value="greens" ${T.pal==='greens'?'selected':''}>Greens</option>
+        <option value="reds" ${T.pal==='reds'?'selected':''}>Reds</option>
+        <option value="viridis" ${T.pal==='viridis'?'selected':''}>Viridis</option>
+        <option value="cool" ${T.pal==='cool'?'selected':''}>Cool → Warm</option>
+        <option value="custom2" ${T.pal==='custom2'?'selected':''}>Custom (Low → High)</option>
+        <option value="custom3" ${T.pal==='custom3'?'selected':''}>Custom (Low → Mid → High)</option>
+      </select>
+      <div class="rbar" id="rbar" style="background:linear-gradient(to right,${stops.join(',')})"></div>
+      <div class="srow">
+        <label class="pair" style="margin:0;font-weight:400"><input type="checkbox" ${T.rev?'checked':''} onchange="edRamp('${k}','rev',this.checked,true)"> Reverse ramp</label>`;
+    if(T.pal==='custom2'||T.pal==='custom3'){
+      h+=`<label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.cLow||'#1a9640'}" oninput="edRamp('${k}','cLow',this.value,false)" onchange="edRamp('${k}','cLow',this.value,true)"> Low</label>`;
+      if(T.pal==='custom3')h+=`<label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.cMid||'#ffffbf'}" oninput="edRamp('${k}','cMid',this.value,false)" onchange="edRamp('${k}','cMid',this.value,true)"> Mid</label>`;
+      h+=`<label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.cHigh||'#d7191c'}" oninput="edRamp('${k}','cHigh',this.value,false)" onchange="edRamp('${k}','cHigh',this.value,true)"> High</label>`;
+    }
+    h+=`</div><label>Value breaks &amp; labels</label>`;
+    if(rg)h+=`<div class="ednote">Layer range: ${+rg[0].toFixed(3)} – ${+rg[1].toFixed(3)} ${T.u} <button type="button" class="s" style="margin:0 0 0 4px;padding:2px 6px;font-size:11px" onclick="fitBreaks('${k}')">Auto-fit breaks</button></div>`;
+    T.labels.forEach((lbl,i)=>{
+      const isLast=i===T.labels.length-1,c=T.cols[i]||'#888888';
+      h+=`<div class="crow"><span class="csw" title="Auto color from value &amp; ramp" style="background:${c}"></span>`;
       if(T.breaks){
-        h+=isLast?`<span class="tag" id="ed_gt">&gt; ${T.breaks.length?T.breaks[T.breaks.length-1]:0}</span>`:`<input type="number" step="any" title="Upper threshold (<=)" value="${T.breaks[i]}" onchange="edBrk('${k}',${i},this.value)">`;
-        h+=`<input type="text" class="clbl" title="Legend label" value="${esc(T.labels[i]||'')}" oninput="edLbl('${k}',${i},this.value)">`;
+        h+=isLast?`<span class="tag" id="ed_gt">&gt; ${T.breaks.length?T.breaks[T.breaks.length-1]:0}</span>`:`<input type="number" step="any" title="Upper threshold (<=)" value="${T.breaks[i]}" oninput="edBrk('${k}',${i},this.value)" onchange="edBrk('${k}',${i},this.value)">`;
+        h+=`<input type="text" class="clbl" title="Legend label" value="${esc(lbl||'')}" oninput="edLbl('${k}',${i},this.value)">`;
       }else{
-        h+=`<span class="tag">C${i+1}</span><textarea rows="2" class="clbl" title="Legend label" oninput="edLbl('${k}',${i},this.value)">${esc(T.labels[i]||'')}</textarea>`;
+        h+=`<span class="tag">C${i+1}</span><textarea rows="2" class="clbl" title="Legend label" oninput="edLbl('${k}',${i},this.value)">${esc(lbl||'')}</textarea>`;
       }
-      h+=`<button type="button" class="x" title="Remove class" ${T.cols.length<=1?'disabled':''} onclick="edRemCls('${k}',${i})">×</button></div>`;
+      h+=`<button type="button" class="x" title="Remove class" ${T.labels.length<=1?'disabled':''} onclick="edRemCls('${k}',${i})">×</button></div>`;
     });
     h+=`<button type="button" class="s" style="margin:6px 0 0" onclick="edAddCls('${k}')">+ Add class</button>`;
     h+=`<div class="srow"><span title="Used when a vector layer is set to Single style">Vector single-style:</span>
