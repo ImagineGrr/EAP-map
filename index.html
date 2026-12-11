@@ -10,12 +10,28 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:13px system-ui,Arial,sans-serif;display:flex;min-height:100vh;background:#e8ecef;color:#222}
-aside{width:300px;padding:12px;background:#fff;border-right:1px solid #ccd;overflow:auto;height:100vh;position:sticky;top:0;flex:none}
+aside{width:325px;padding:12px;background:#fff;border-right:1px solid #ccd;overflow:auto;height:100vh;position:sticky;top:0;flex:none}
 h1{font-size:15px;margin:0 0 8px;color:#0b3d6b}
 label{display:block;margin:8px 0 2px;font-weight:600}
 select,input[type=text],input[type=number],textarea{width:100%;padding:5px;border:1px solid #aab;border-radius:4px;font:inherit}
 button{padding:7px 10px;border:0;border-radius:4px;background:#0b3d6b;color:#fff;cursor:pointer;margin-top:8px}
 button.s{background:#667;margin-left:4px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:6px}
+.tabs button{margin:0;padding:5px 2px;font-size:11px;background:#e4e9f0;color:#234;font-weight:600;border:1px solid #ccd}
+.tabs button.on{background:#0b3d6b;color:#fff;border-color:#0b3d6b}
+.edbox{border:1px solid #ccd;border-radius:5px;padding:8px;margin-top:6px;background:#f7f9fb}
+.edbox label{margin:6px 0 2px;font-size:12px}
+.crow{display:flex;align-items:center;gap:4px;margin-top:5px}
+.crow input[type=color],.srow input[type=color]{flex:none;width:28px;height:26px;padding:1px;border:1px solid #aab;border-radius:4px;background:#fff;cursor:pointer}
+.crow input[type=number]{width:52px;flex:none;padding:4px;font-size:12px}
+.crow input[type=text],.crow textarea{flex:1;min-width:0;padding:4px;font-size:12px}
+.crow .tag{flex:none;font-size:11px;color:#556;min-width:34px;text-align:center}
+.crow button.x{flex:none;margin:0;padding:2px 6px;background:#c33;font-size:12px;line-height:1.3}
+.crow button.x:disabled{background:#bbb;cursor:default}
+.srow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.srow span{font-size:12px;font-weight:600}
+.srow .pair{display:flex;align-items:center;gap:4px}
+.ednote{font-size:11px;color:#556;margin-top:4px}
 .msg{color:#b00;margin-top:6px;min-height:16px}
 h2{font-size:12px;margin:18px 0 4px;padding:5px 7px;background:#0b3d6b;color:#fff;border-radius:3px;letter-spacing:.3px}
 .card{border:1px solid #ccd;border-radius:5px;padding:6px;margin-top:6px;background:#f7f9fb}.card b{display:block;word-break:break-all}
@@ -43,7 +59,7 @@ main{flex:1;padding:14px;overflow:auto;min-width:0}
 #tbox .g{height:calc(var(--u)*22)}
 #lbox{flex:1 0 auto;display:flex;flex-direction:column;padding:calc(var(--u)*14) calc(var(--u)*8)}
 #lbox .h{text-align:center;font-size:calc(var(--u)*19);margin:calc(var(--u)*2) 0 calc(var(--u)*6)}
-#lbox .it{display:flex;flex-direction:column;gap:calc(var(--u)*19);margin-bottom:calc(var(--u)*14)}#lbox.vu .it{gap:calc(var(--u)*5);margin-bottom:calc(var(--u)*8)}#lbox.vu .r{font-size:calc(var(--u)*11);line-height:1.15;padding-left:calc(var(--u)*8);gap:calc(var(--u)*10)}#lbox.vu .h{margin-bottom:calc(var(--u)*8)}
+#lbox .it{display:flex;flex-direction:column;gap:calc(var(--u)*19);margin-bottom:calc(var(--u)*14)}#lbox.dense .it{gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*10)}#lbox.vu .it{gap:calc(var(--u)*5);margin-bottom:calc(var(--u)*8)}#lbox.vu .r{font-size:calc(var(--u)*11);line-height:1.15;padding-left:calc(var(--u)*8);gap:calc(var(--u)*10)}#lbox.vu .h{margin-bottom:calc(var(--u)*8)}
 #lbox .r{display:flex;align-items:center;gap:calc(var(--u)*12);padding-left:calc(var(--u)*14);font-size:calc(var(--u)*12.5);line-height:1.2}
 #lbox .r i{flex:none;width:calc(var(--u)*24);height:calc(var(--u)*24);display:block;border:calc(var(--u)*1) solid #444}
 .tk{display:flex;align-items:center;gap:calc(var(--u)*10);padding-left:calc(var(--u)*10);font-size:calc(var(--u)*11.5);margin:calc(var(--u)*4) 0}
@@ -79,11 +95,14 @@ main{flex:1;padding:14px;overflow:auto;min-width:0}
 <label>Base map</label>
 <select id="base"><option value="g">Google Hybrid</option><option value="r">Google Terrain</option><option value="e">Esri World Imagery</option><option value="o">OpenStreetMap</option></select>
 <label>Layers</label><div id="list"></div>
+<h2>STYLE &amp; LEGEND</h2>
+<div class="tabs" id="edtabs"></div>
+<div id="ed"></div>
 <h2>SHEET DETAILS</h2>
 <label>Name of tank</label><input type="text" id="f_tank" placeholder="e.g. Jhingo Tank">
 <label>Tank ID</label><input type="text" id="f_id" placeholder="e.g. PIC-CG03LH0106">
-<label>Tank location – latitude / longitude</label>
-<div style="display:flex;gap:6px"><input type="text" id="f_lat" placeholder="Lat e.g. 23.3335"><input type="text" id="f_lon" placeholder="Lon e.g. 83.4400"></div>
+<label>Tank location – latitude (DMS)</label><input type="text" id="f_lat" placeholder="e.g. 23°20′0.60″ N">
+<label>Tank location – longitude (DMS)</label><input type="text" id="f_lon" placeholder="e.g. 83°24′0.00″ E">
 <label>Population at risk (PAR)</label><input type="text" id="f_par" placeholder="e.g. 91">
 <label>Source (shown at the bottom of the panel)</label>
 <textarea id="f_src" rows="4"></textarea>
@@ -95,7 +114,7 @@ main{flex:1;padding:14px;overflow:auto;min-width:0}
 </aside>
 <main><div id="sheet">
 <div class="l"><div id="frame"><div id="map"></div><svg id="grat"></svg>
-<div id="vbox"><div id="vb_title">Vicinity Map</div><div class="g"></div><div id="vb_name"></div><div id="vb_id"></div><div class="g"></div><div class="rl"><i></i><span id="vb_loc"></span></div></div>
+<div id="vbox"><div id="vb_title">Vicinity Map</div><div class="g"></div><div id="vb_name"></div><div id="vb_id"></div><div class="g"></div><div class="rl" id="vb_rl"><i id="vb_dot"></i><span id="vb_loc"></span></div></div>
 <div id="vscl"><svg id="sclv"></svg></div></div></div>
 <div id="side"><div id="sbox">
 <div id="tbox"><div id="s_name"></div><div id="s_id"></div><div class="g"></div><div id="s_title"></div></div>
@@ -112,25 +131,63 @@ const PU=()=>26*U; /* graticule margin */
 
 /* ---- the three map templates + vicinity. Colours / classes / texts follow the 71.docx templates ---- */
 const GR=['#1a9640','#a6d96a','#ffffbf','#fdae61','#d7191c'];
-const brk=b=>v=>{let k=0;while(k<b.length&&v>b[k])k++;return k};
-const TT={
-vic:{n:'Vicinity map',title:'Vicinity Map',vic:true,cols:['#2f6fed'],idx:()=>0,valid:v=>v!==0,u:'',st:{color:'#e11d48',fillColor:'#e11d48',fillOpacity:.15,weight:2}},
-depth:{n:'Maximum depth map',title:'Maximum Inundation Map',head:'Maximum Depth (m)',
- cols:GR,labels:['<= 1','1 - 2','2 - 4','4 - 5','> 5'],idx:brk([1,2,4,5]),valid:v=>v>0,u:'m'},
-vel:{n:'Maximum velocity map',title:'Maximum Velocity Map',head:'Maximum Velocity (m/s)',
- cols:GR,labels:['<= 1','1 - 2','2 - 3','3 - 4','> 4'],idx:brk([1,2,3,4]),valid:v=>v>0,u:'m/s'},
-vuln:{n:'Vulnerability map',title:'Vulnerability Map',head:'Hazard Classification',
+const DEF_TT={
+vic:{n:'Vicinity map',short:'Vicinity',title:'Vicinity Map',vic:true,cols:['#2f6fed'],valid:v=>v!==0,u:'',
+ st:{color:'#e11d48',fillColor:'#e11d48',fillOpacity:.15,weight:2},tankCol:'#0df3cc',tankTxtCol:'#e00000',tankLbl:'{name} Location',showTank:true},
+depth:{n:'Maximum depth map',short:'Depth',title:'Maximum Inundation Map',head:'Maximum Depth (m)',
+ cols:[...GR],breaks:[1,2,4,5],labels:['<= 1','1 - 2','2 - 4','4 - 5','> 5'],valid:v=>v>0,u:'m',
+ st:{color:'#333333',fillColor:'#d7191c',fillOpacity:.85,weight:.6},tankCol:'#0df3cc',tankLbl:'{name} Location',showTank:true},
+vel:{n:'Maximum velocity map',short:'Velocity',title:'Maximum Velocity Map',head:'Maximum Velocity (m/s)',
+ cols:[...GR],breaks:[1,2,3,4],labels:['<= 1','1 - 2','2 - 3','3 - 4','> 4'],valid:v=>v>0,u:'m/s',
+ st:{color:'#333333',fillColor:'#d7191c',fillOpacity:.85,weight:.6},tankCol:'#0df3cc',tankLbl:'{name} Location',showTank:true},
+vuln:{n:'Vulnerability map',short:'Vulnerability',title:'Vulnerability Map',head:'Hazard Classification',
  cols:['#139944','#8cca65','#daf09e','#ffdd99','#f49054','#dd1718'],
  labels:['H1 – Generally safe for Vehicles people And buildings','H2 – Unsafe for small vehicles','H3 – Unsafe for vehicles, children and Elderly','H4 – Unsafe for people and vehicles','H5 – Unsafe for vehicles and people. All buildings types considering vulnerable to structural damage','H6 – Unsafe for vehicles and people. All buildings types considering vulnerable to failure'],
- idx:v=>Math.min(5,Math.max(0,Math.round(v)-1)),valid:v=>v>=.5,u:'class'}};
-for(const k of['depth','vel','vuln'])TT[k].st={color:'#333',fillColor:TT[k].cols[4],fillOpacity:.85,weight:.6};
+ valid:v=>v>=.5,u:'class',st:{color:'#333333',fillColor:'#dd1718',fillOpacity:.85,weight:.6},tankCol:'#0df3cc',tankLbl:'{name} Location',showTank:true}};
+
+const cloneCfg=o=>JSON.parse(JSON.stringify(o));
+function attachFns(k,t){
+  t.valid=DEF_TT[k].valid;
+  t.idx=k=='vic'?()=>0:k=='vuln'?v=>Math.min(t.cols.length-1,Math.max(0,Math.round(v)-1)):v=>{
+    const b=t.breaks||[];let i=0;while(i<b.length&&v>b[i])i++;return Math.min(i,t.cols.length-1)};
+  return t;
+}
+const TT={};
+function loadStyles(){
+  let saved={};try{saved=JSON.parse(localStorage.getItem('eap2_styles_v1')||'{}')||{}}catch(_){}
+  for(const k of Object.keys(DEF_TT)){
+    const d=cloneCfg(DEF_TT[k]),s=saved[k];
+    if(s&&typeof s==='object'){
+      if(typeof s.title==='string')d.title=s.title;
+      if(typeof s.head==='string'&&'head'in d)d.head=s.head;
+      if(Array.isArray(s.cols)&&s.cols.length)d.cols=s.cols.slice();
+      if(Array.isArray(s.labels)&&s.labels.length===d.cols.length)d.labels=s.labels.slice();
+      if(Array.isArray(s.breaks)&&'breaks'in d&&s.breaks.length===Math.max(0,d.cols.length-1))d.breaks=s.breaks.map(Number);
+      if(s.st&&typeof s.st==='object')d.st={...d.st,...s.st};
+      if(typeof s.tankCol==='string')d.tankCol=s.tankCol;
+      if(typeof s.tankTxtCol==='string'&&'tankTxtCol'in d)d.tankTxtCol=s.tankTxtCol;
+      if(typeof s.tankLbl==='string')d.tankLbl=s.tankLbl;
+      if(typeof s.showTank==='boolean')d.showTank=s.showTank;
+    }
+    TT[k]=attachFns(k,d);
+  }
+}
+function saveStyles(){
+  const out={};
+  for(const k of Object.keys(TT)){
+    const{n,short,title,head,cols,breaks,labels,st,tankCol,tankTxtCol,tankLbl,showTank}=TT[k];
+    out[k]={n,short,title,head,cols,breaks,labels,st,tankCol,tankTxtCol,tankLbl,showTank};
+  }
+  try{localStorage.setItem('eap2_styles_v1',JSON.stringify(out))}catch(_){}
+}
+loadStyles();
 
 /* ---- coordinate systems for rasters ---- */
 const zr=z=>`${(z-31)*6}–${(z-30)*6}°E`;
 $('crs').innerHTML='<option value="">Auto-detect from file</option><option value="geo">Lat/Lon – WGS84 (degrees)</option><option value="3857">Web Mercator (EPSG:3857)</option><optgroup label="UTM – WGS84 (North)">'+[42,43,44,45,46,47].map(z=>`<option value="utm:${z}">UTM Zone ${z}N (${zr(z)})</option>`).join('')+'</optgroup><optgroup label="UTM – Kalianpur 1975 (North)">'+[43,44,45,46].map(z=>`<option value="kal:${z}">Kalianpur UTM Zone ${z}N (${zr(z)})</option>`).join('')+'</optgroup>';
 function crsDef(v){if(!v)return'';if(v=='geo')return'GEO';if(v=='3857')return'EPSG:3857';const[k,z]=v.split(':');
 return k=='utm'?`+proj=utm +zone=${z} +datum=WGS84 +units=m +no_defs`:`+proj=utm +zone=${z} +ellps=evrst30 +towgs84=295,736,257,0,0,0,0 +units=m +no_defs`}
-function hint(){$('fhint').textContent=$('type').value=='vic'?'File (optional) – .tif/.tiff, .zip shapefile, .shp+.dbf+.prj or .geojson. A point file sets the tank location; or just enter latitude / longitude under Sheet details.':'File(s) – .tif/.tiff, .zip shapefile, or .shp+.dbf+.prj, .geojson'}hint();
+function hint(){$('fhint').textContent=$('type').value=='vic'?'File (optional) – .tif/.tiff, .zip shapefile, .shp+.dbf+.prj or .geojson. A point file sets the tank location; or just enter latitude / longitude (DMS) under Sheet details.':'File(s) – .tif/.tiff, .zip shapefile, or .shp+.dbf+.prj, .geojson'}hint();
 
 /* ---- map ---- */
 const map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.25}).setView([22,79],5);
@@ -147,7 +204,14 @@ d.innerHTML='<svg viewBox="0 0 50 58"><polygon points="25,2 45,52 25,41 5,52" fi
 /* tank location dot (cyan) */
 /* HTML marker (not an SVG circle) so it is also captured by the PNG export */
 const TM=L.marker([0,0],{icon:L.divIcon({className:'tkdot',html:'<i></i>',iconSize:[0,0]}),interactive:false,keyboard:false});
-function tank(){const la=parseFloat($('f_lat').value),lo=parseFloat($('f_lon').value);
+/* degrees-minutes-seconds <-> decimal degrees. Accepts 23°20′0.6″N, 23 20 0.6 N, 23:20:0.6, S/W or a leading minus, or plain decimal degrees */
+function dmsParse(str,max){str=String(str||'').trim();if(!str)return NaN;
+const n=str.replace(/[NSEW]/gi,'').match(/\d+(?:\.\d+)?/g);if(!n||n.length>3)return NaN;
+const[d,m=0,s=0]=n.map(Number);if(n.length>1&&(m>=60||s>=60))return NaN;
+const v=d+m/60+s/3600;if(v>max)return NaN;return(/[SW]/i.test(str)||/^[-−]/.test(str))?-v:v}
+function dmsFmt(v,a,b){const T=Math.round(Math.abs(v)*360000),d=Math.floor(T/360000),m=Math.floor(T%360000/6000),s=(T%6000)/100;return`${d}°${m}′${s.toFixed(2)}″ ${v<0?b:a}`}
+const getLat=()=>dmsParse($('f_lat').value,90),getLon=()=>dmsParse($('f_lon').value,180);
+function tank(){const la=getLat(),lo=getLon();
 if(isFinite(la)&&isFinite(lo)){TM.setLatLng([la,lo]);if(!map.hasLayer(TM))TM.addTo(map)}else map.removeLayer(TM)}
 
 /* ---- sheet text fields ---- */
@@ -198,14 +262,18 @@ if(geo)lo=[...bb];else for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){const p=pj.i
 const ok=v=>isFinite(v)&&v!==nd&&Math.abs(v)<1e30&&t.valid(v);let any=false;
 for(let i=0;i<d.length;i++)if(ok(d[i])){any=true;break}
 if(!any)throw Error('No valid pixel values found.');
-const C=t.cols.map(hex),dl=lo[2]-lo[0],dt=lo[3]-lo[1],ml=(lo[1]+lo[3])/2,ar=dt/(dl*Math.cos(ml*Math.PI/180));
+const dl=lo[2]-lo[0],dt=lo[3]-lo[1],ml=(lo[1]+lo[3])/2,ar=dt/(dl*Math.cos(ml*Math.PI/180));
 let cw=1200,ch=Math.round(cw*ar);if(ch>1200){ch=1200;cw=Math.round(ch/ar)}cw=Math.max(cw,2);ch=Math.max(ch,2);
-const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d'),im=cx.createImageData(cw,ch);
+const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cx=cv.getContext('2d'),bn=[[lo[1],lo[0]],[lo[3],lo[2]]];
+const o={lyr:null,bounds:bn,
+build(){const C=t.cols.map(hex),im=cx.createImageData(cw,ch);
 for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const lon=lo[0]+(i+.5)/cw*dl,lat=lo[3]-(j+.5)/ch*dt;let x=lon,y=lat;if(!geo)[x,y]=pj.forward([lon,lat]);
 const c=Math.floor((x-bb[0])/(bb[2]-bb[0])*w),r=Math.floor((bb[3]-y)/(bb[3]-bb[1])*h);if(c<0||r<0||c>=w||r>=h)continue;const v=d[r*w+c];if(!ok(v))continue;
-const q=C[t.idx(v)],o=(j*cw+i)*4;im.data[o]=q[0];im.data[o+1]=q[1];im.data[o+2]=q[2];im.data[o+3]=255}
-cx.putImageData(im,0,0);const bn=[[lo[1],lo[0]],[lo[3],lo[2]]],url=cv.toDataURL();
-return{url,lyr:L.imageOverlay(url,bn,{pane:'rast',opacity:1}),bounds:bn,sample:(la,ln)=>{let x=ln,y=la;if(!geo)[x,y]=pj.forward([ln,la]);const c=Math.floor((x-bb[0])/(bb[2]-bb[0])*w),r=Math.floor((bb[3]-y)/(bb[3]-bb[1])*h);if(c<0||r<0||c>=w||r>=h)return null;const v=d[r*w+c];return ok(v)?v:null}}}
+const q=C[t.idx(v)]||C[C.length-1],p=(j*cw+i)*4;im.data[p]=q[0];im.data[p+1]=q[1];im.data[p+2]=q[2];im.data[p+3]=255}
+cx.putImageData(im,0,0);const url=cv.toDataURL();o.url=url;
+if(o.lyr)o.lyr.setUrl(url);else o.lyr=L.imageOverlay(url,bn,{pane:'rast',opacity:1})},
+sample:(la,ln)=>{let x=ln,y=la;if(!geo)[x,y]=pj.forward([ln,la]);const c=Math.floor((x-bb[0])/(bb[2]-bb[0])*w),r=Math.floor((bb[3]-y)/(bb[3]-bb[1])*h);if(c<0||r<0||c>=w||r>=h)return null;const v=d[r*w+c];return ok(v)?v:null}};
+o.build();return o}
 
 /* ---- vectors ---- */
 async function readVec(fs){const z=fs.find(x=>/\.zip$/i.test(x.name));
@@ -215,17 +283,19 @@ const g=e=>fs.find(x=>x.name.toLowerCase().endsWith(e)),s=g('.shp'),d=g('.dbf'),
 const gm=shp.parseShp(await s.arrayBuffer(),p?await p.text():undefined);return shp.combine([gm,d?shp.parseDbf(await d.arrayBuffer()):[]])}
 async function mkVector(fs,t,m,gj0){const gj=gj0||await readVec(fs),F=gj.features||[];if(!F.length)throw Error('No features found.');
 const fields=Object.keys(F[0].properties||{}).filter(k=>F.slice(0,300).every(f=>f.properties&&f.properties[k]!==null&&f.properties[k]!==''&&isFinite(+f.properties[k])));
-const o={gj,fields:t.idx?fields:[],field:t.idx?fields[0]||'':'',lyr:null,m,
+const o={gj,fields:t.vic?[]:fields,field:t.vic?'':(fields[0]||''),lyr:null,m,opacity:.9,
 build(){if(o.lyr&&o.map)o.m.removeLayer(o.lyr);
-const sty=f=>{if(!o.field||!t.idx)return t.st;const c=t.cols[t.idx(+f.properties[o.field])];return{...t.st,color:'#333',fillColor:c,fillOpacity:.9,weight:.6}};
+const sty=f=>{if(!o.field||t.vic)return{...t.st,opacity:o.customOpa?o.opacity:1,fillOpacity:o.customOpa?o.opacity:t.st.fillOpacity};
+const c=t.cols[t.idx(+f.properties[o.field])]||t.cols[t.cols.length-1];
+return{...t.st,color:t.st.color||'#333',fillColor:c,opacity:o.opacity??.9,fillOpacity:o.opacity??.9,weight:t.st.weight??.6}};
 o.lyr=L.geoJSON(gj,{style:sty,pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,...sty(f)}),onEachFeature:(f,l)=>{const p=f.properties||{},k=Object.keys(p).slice(0,8);if(k.length)l.bindPopup(k.map(x=>`<b>${x}</b>: ${p[x]}`).join('<br>'))}});
-o.bounds=o.lyr.getBounds()}};o.build();return o}
+o.bounds=o.lyr.getBounds();if(o.map&&o.vis)o.lyr.addTo(o.m)}};o.build();return o}
 function firstPt(g){for(const f of g.features||[]){let c=f.geometry&&f.geometry.coordinates;while(Array.isArray(c)&&Array.isArray(c[0]))c=c[0];if(c&&isFinite(c[0])&&isFinite(c[1]))return[c[1],c[0]]}}
-async function mkVic(fs,t){let la=parseFloat($('f_lat').value),lo=parseFloat($('f_lon').value);
+async function mkVic(fs,t){let la=getLat(),lo=getLon();
 if(fs.length){const gj=await readVec(fs),F=gj.features||[];
-if(F.length&&F.every(f=>f.geometry&&/Point/.test(f.geometry.type))){const p=firstPt(gj);[la,lo]=p;setF('lat',la.toFixed(6));setF('lon',lo.toFixed(6))}
+if(F.length&&F.every(f=>f.geometry&&/Point/.test(f.geometry.type))){const p=firstPt(gj);[la,lo]=p;setF('lat',dmsFmt(la,'N','S'));setF('lon',dmsFmt(lo,'E','W'))}
 else{const o=await mkVector(fs,t,map,gj);o.name=fs[0].name;return o}}
-if(!isFinite(la)||!isFinite(lo))throw Error('Enter the tank latitude and longitude under Sheet details, or choose a file.');
+if(!isFinite(la)||!isFinite(lo))throw Error('Enter the tank latitude and longitude (DMS, e.g. 23°20′0.60″ N) under Sheet details, or choose a file.');
 return{lyr:L.layerGroup(),bounds:[[la-.06,lo-.06],[la+.06,lo+.06]],name:fs[0]?fs[0].name:'Tank location'}}
 
 /* ---- layer management ---- */
@@ -236,29 +306,193 @@ try{let o;const tf=fs.find(x=>/\.tiff?$/i.test(x.name));
 if(tk=='vic'&&!tf)o=await mkVic(fs,t);else{o=tf?await mkRaster(tf,t,$('crs').value):await mkVector(fs,t,map);o.name=(tf||fs[0]).name;if(tk=='vic'&&tf)o.lyr.setOpacity(.6)}
 Object.assign(o,{id:++uid,m:map,t,tk,tf,vis:true,map:true,raster:!!tf});
 if(tk=='vic'){if($('base').value!='r')setBase('r')}else if($('base').value=='r')setBase('g');
-o.lyr.addTo(map);LY.push(o);map.fitBounds(o.bounds,{padding:[20,20]});msg('');draw()}catch(e){console.error(e);msg(e.message||String(e))}}
+editType=tk;o.lyr.addTo(map);LY.push(o);map.fitBounds(o.bounds,{padding:[20,20]});msg('');draw();renderEd()}catch(e){console.error(e);msg(e.message||String(e))}}
 const G=i=>LY.find(x=>x.id==i);
 function draw(){$('list').innerHTML=LY.map(o=>`<div class="card"><b>${esc(o.name)}</b><small>${o.t.n}</small><br>
 <label style="display:inline;font-weight:400"><input type="checkbox" ${o.vis?'checked':''} onchange="tog(${o.id},this.checked)"> show</label>
-${o.raster||o.field!==undefined?`<input type="range" min="0.1" max="1" step="0.05" value="${o.raster?o.lyr.options.opacity:.9}" oninput="opa(${o.id},this.value)" style="width:90px;vertical-align:middle">`:''}
+${o.raster||o.field!==undefined?`<input type="range" min="0.1" max="1" step="0.05" value="${o.raster?o.lyr.options.opacity:o.opacity??.9}" oninput="opa(${o.id},this.value)" style="width:90px;vertical-align:middle">`:''}
 ${o.fields&&o.fields.length?`<br><select onchange="fld(${o.id},this.value)"><option value="">Single style</option>${o.fields.map(f=>`<option ${f==o.field?'selected':''}>${f}</option>`).join('')}</select>`:''}
-<br><button class="s" style="margin:4px 2px 0 0" onclick="map.fitBounds(G(${o.id}).bounds)">Zoom</button><button class="s" style="margin:4px 0 0" onclick="rem(${o.id})">Remove</button></div>`).join('');sheet()}
-function tog(i,v){const o=G(i);o.vis=v;v?o.lyr.addTo(map):map.removeLayer(o.lyr);o.map=v;draw()}
-function opa(i,v){const o=G(i);o.raster?o.lyr.setOpacity(+v):o.lyr.setStyle({opacity:+v,fillOpacity:+v})}
-function fld(i,v){const o=G(i);o.field=v;try{o.build();if(o.vis)o.lyr.addTo(map);draw()}catch(e){msg(e.message)}}
-function rem(i){const o=G(i);map.removeLayer(o.lyr);LY.splice(LY.indexOf(o),1);draw()}
+<br><button class="s" style="margin:4px 2px 0 0" onclick="map.fitBounds(G(${o.id}).bounds)">Zoom</button><button class="s" style="margin:4px 2px 0 0" onclick="selEd('${o.tk}',1)">Style</button><button class="s" style="margin:4px 0 0" onclick="rem(${o.id})">Remove</button></div>`).join('');sheet()}
+function tog(i,v){const o=G(i);o.vis=v;v?o.lyr.addTo(map):map.removeLayer(o.lyr);o.map=v;draw();renderEd()}
+function opa(i,v){const o=G(i);o.opacity=+v;o.customOpa=true;o.raster?o.lyr.setOpacity(+v):o.lyr.setStyle({opacity:+v,fillOpacity:+v})}
+function fld(i,v){const o=G(i);o.field=v;try{o.build();draw()}catch(e){msg(e.message)}}
+function rem(i){const o=G(i);map.removeLayer(o.lyr);LY.splice(LY.indexOf(o),1);draw();renderEd()}
+
+/* ---- style & legend editor (for all layer types) ---- */
+let editType=$('type').value,rastTimer=null;
+const PALS={
+  gyr:['#1a9640','#a6d96a','#ffffbf','#fdae61','#d7191c'],
+  blues:['#eff3ff','#bdd7e7','#6baed6','#3182bd','#08519c'],
+  reds:['#fee5d9','#fcae91','#fb6a4a','#de2d26','#a50f15'],
+  greens:['#edf8e9','#bae4b3','#74c476','#31a354','#006d2c'],
+  yor:['#ffffb2','#fecc5c','#fd8d3c','#f03b20','#bd0026'],
+  viridis:['#440154','#3b528b','#21918c','#5ec962','#fde725'],
+  cool:['#3b4cc0','#7b9ff9','#dddcdc','#f4987a','#b40426']
+};
+function ramp(stops,n){
+  if(n<=1)return[stops[0]];
+  const rgb=stops.map(hex),out=[];
+  for(let i=0;i<n;i++){
+    const x=i/(n-1)*(rgb.length-1),j=Math.min(rgb.length-2,Math.floor(x)),f=x-j;
+    out.push('#'+[0,1,2].map(k=>Math.round(rgb[j][k]+(rgb[j+1][k]-rgb[j][k])*f).toString(16).padStart(2,'0')).join(''));
+  }
+  return out;
+}
+function autoLbl(breaks,n,i){
+  if(!breaks||n<=1)return'All values';
+  if(i===0)return'<= '+breaks[0];
+  if(i===n-1)return'> '+breaks[n-2];
+  return breaks[i-1]+' - '+breaks[i];
+}
+function applyEd(k,rebuildRast=true,immediateRast=false){
+  saveStyles();sheet();
+  LY.filter(o=>o.tk===k&&!o.raster&&o.build).forEach(o=>o.build());
+  if(!rebuildRast)return;
+  const run=()=>LY.filter(o=>o.tk===k&&o.raster&&o.build).forEach(o=>o.build());
+  clearTimeout(rastTimer);
+  if(immediateRast)run();else rastTimer=setTimeout(run,80);
+}
+function selEd(k,scroll){
+  editType=k;
+  if(!LY.some(x=>x.vis)){$('type').value=k;hint();pick()}else{renderEd()}
+  if(scroll)$('edtabs').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function edTitle(k,v){TT[k].title=v;applyEd(k,false)}
+function edHead(k,v){TT[k].head=v;applyEd(k,false)}
+function edCol(k,i,v,imm){TT[k].cols[i]=v;applyEd(k,true,imm)}
+function edLbl(k,i,v){TT[k].labels[i]=v;applyEd(k,false)}
+function edBrk(k,i,v){
+  const nVal=parseFloat(v);if(!isFinite(nVal))return;
+  const T=TT[k],oldB=T.breaks.slice(),n=T.cols.length;
+  const auto=T.labels.map((l,idx)=>l===autoLbl(oldB,n,idx)||l.trim()==='');
+  T.breaks[i]=nVal;
+  const lblInputs=document.querySelectorAll('#ed .clbl');
+  for(let idx=0;idx<n;idx++){
+    if(auto[idx]){T.labels[idx]=autoLbl(T.breaks,n,idx);if(lblInputs[idx])lblInputs[idx].value=T.labels[idx]}
+  }
+  const gt=$('ed_gt');if(gt&&n>1)gt.textContent='> '+T.breaks[n-2];
+  applyEd(k,true,true);
+}
+function edAddCls(k){
+  const T=TT[k];
+  if(T.breaks){
+    const n=T.cols.length,last=n>1?T.breaks[n-2]:0,next=+(last+1).toFixed(3);
+    const oldB=T.breaks.slice(),wasAuto=T.labels[n-1]===autoLbl(oldB,n,n-1);
+    T.breaks.push(next);
+    if(wasAuto)T.labels[n-1]=autoLbl(T.breaks,n+1,n-1);
+    T.cols.push('#888888');
+    T.labels.push(autoLbl(T.breaks,n+1,n));
+  }else{
+    const idx=T.cols.length+1;
+    T.cols.push('#888888');
+    T.labels.push(`H${idx} – Class ${idx}`);
+  }
+  applyEd(k,true,true);renderEd();
+}
+function edRemCls(k,i){
+  const T=TT[k];if(T.cols.length<=1)return;
+  if(T.breaks){
+    const oldB=T.breaks.slice(),n=T.cols.length;
+    const auto=T.labels.map((l,idx)=>l===autoLbl(oldB,n,idx));
+    T.cols.splice(i,1);T.labels.splice(i,1);
+    const autoAfter=auto.filter((_,idx)=>idx!==i);
+    if(i<T.breaks.length)T.breaks.splice(i,1);else T.breaks.pop();
+    for(let idx=0;idx<T.cols.length;idx++)if(autoAfter[idx])T.labels[idx]=autoLbl(T.breaks,T.cols.length,idx);
+  }else{
+    T.cols.splice(i,1);T.labels.splice(i,1);
+  }
+  applyEd(k,true,true);renderEd();
+}
+function edPal(k,p){
+  if(!p)return;
+  const T=TT[k],n=T.cols.length;
+  if(p==='rev')T.cols.reverse();
+  else if(p==='def'){const dc=DEF_TT[k].cols;T.cols=n===dc.length?dc.slice():ramp(dc,n)}
+  else if(PALS[p])T.cols=ramp(PALS[p],n);
+  applyEd(k,true,true);renderEd();
+}
+function edSt(k,prop,val,rast){
+  TT[k].st[prop]=typeof DEF_TT[k].st[prop]==='number'?+val:val;
+  applyEd(k,!!rast,true);
+}
+function edTank(k,prop,val){TT[k][prop]=val;applyEd(k,false)}
+function resetStyle(k){
+  TT[k]=attachFns(k,cloneCfg(DEF_TT[k]));
+  LY.filter(o=>o.tk===k).forEach(o=>{o.t=TT[k]});
+  applyEd(k,true,true);renderEd();
+}
+function renderEd(){
+  const keys=['vic','depth','vel','vuln'],act=tpl();
+  $('edtabs').innerHTML=keys.map(k=>`<button type="button" class="${k===editType?'on':''}" onclick="selEd('${k}')">${TT[k].short}${k===act&&LY.some(x=>x.vis)?' •':''}</button>`).join('');
+  const k=editType,T=TT[k],tc=T.tankCol||'#0df3cc';
+  let h=`<div class="edbox">`;
+  if(LY.some(x=>x.vis)&&act!==k)h+=`<div class="ednote">Editing <b>${TT[k].short}</b> (sheet currently shows <b>${TT[act].short}</b>).</div>`;
+  h+=`<label>Map title</label><input type="text" value="${esc(T.title)}" oninput="edTitle('${k}',this.value)">`;
+  if(!T.vic){
+    h+=`<label>Legend heading</label><input type="text" value="${esc(T.head)}" oninput="edHead('${k}',this.value)">`;
+    h+=`<label>Classes &amp; colors</label><select onchange="edPal('${k}',this.value);this.value=''">
+      <option value="">Apply color palette…</option>
+      <option value="def">Default (${T.short})</option>
+      <option value="gyr">Green → Yellow → Red</option>
+      <option value="yor">Yellow → Orange → Red</option>
+      <option value="blues">Blues</option>
+      <option value="reds">Reds</option>
+      <option value="greens">Greens</option>
+      <option value="viridis">Viridis</option>
+      <option value="cool">Cool → Warm</option>
+      <option value="rev">Reverse current colors</option>
+    </select>`;
+    T.cols.forEach((c,i)=>{
+      const isLast=i===T.cols.length-1;
+      h+=`<div class="crow"><input type="color" title="Class color" value="${c}" oninput="edCol('${k}',${i},this.value,false)" onchange="edCol('${k}',${i},this.value,true)">`;
+      if(T.breaks){
+        h+=isLast?`<span class="tag" id="ed_gt">&gt; ${T.breaks.length?T.breaks[T.breaks.length-1]:0}</span>`:`<input type="number" step="any" title="Upper threshold (<=)" value="${T.breaks[i]}" onchange="edBrk('${k}',${i},this.value)">`;
+        h+=`<input type="text" class="clbl" title="Legend label" value="${esc(T.labels[i]||'')}" oninput="edLbl('${k}',${i},this.value)">`;
+      }else{
+        h+=`<span class="tag">C${i+1}</span><textarea rows="2" class="clbl" title="Legend label" oninput="edLbl('${k}',${i},this.value)">${esc(T.labels[i]||'')}</textarea>`;
+      }
+      h+=`<button type="button" class="x" title="Remove class" ${T.cols.length<=1?'disabled':''} onclick="edRemCls('${k}',${i})">×</button></div>`;
+    });
+    h+=`<button type="button" class="s" style="margin:6px 0 0" onclick="edAddCls('${k}')">+ Add class</button>`;
+    h+=`<div class="srow"><span title="Used when a vector layer is set to Single style">Vector single-style:</span>
+      <label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.st.fillColor}" oninput="edSt('${k}','fillColor',this.value)"> Fill</label>
+      <label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.st.color}" oninput="edSt('${k}','color',this.value)"> Border</label></div>`;
+  }else{
+    h+=`<label>Vicinity boundary / vector style</label>
+      <div class="srow">
+        <label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.st.color}" oninput="edSt('vic','color',this.value)"> Border</label>
+        <label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.st.fillColor}" oninput="edSt('vic','fillColor',this.value)"> Fill</label>
+        <label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.cols[0]}" oninput="edCol('vic',0,this.value,false)" onchange="edCol('vic',0,this.value,true)"> Raster</label>
+      </div>
+      <div class="srow">
+        <label class="pair" style="margin:0;font-weight:400">Fill opacity <input type="range" min="0" max="1" step="0.05" value="${T.st.fillOpacity}" oninput="edSt('vic','fillOpacity',this.value)" style="width:75px"></label>
+        <label class="pair" style="margin:0;font-weight:400">Width <input type="number" min="0.5" max="10" step="0.5" value="${T.st.weight}" onchange="edSt('vic','weight',this.value)" style="width:52px"></label>
+      </div>`;
+  }
+  h+=`<label>Tank location marker</label><div class="srow">
+    <label class="pair" style="margin:0;font-weight:400"><input type="color" value="${tc}" oninput="edTank('${k}','tankCol',this.value)"> Dot</label>`;
+  if(T.vic)h+=`<label class="pair" style="margin:0;font-weight:400"><input type="color" value="${T.tankTxtCol||'#e00000'}" oninput="edTank('vic','tankTxtCol',this.value)"> Text</label>`;
+  else h+=`<label class="pair" style="margin:0;font-weight:400"><input type="checkbox" ${T.showTank!==false?'checked':''} onchange="edTank('${k}','showTank',this.checked)"> Show in legend</label>`;
+  h+=`</div><input type="text" style="margin-top:4px" title="Use {name} for tank name" value="${esc(T.tankLbl||'{name} Location')}" oninput="edTank('${k}','tankLbl',this.value)" placeholder="{name} Location">`;
+  h+=`<div style="margin-top:8px"><button type="button" class="s" style="margin:0" onclick="resetStyle('${k}')">Reset ${TT[k].short} defaults</button></div></div>`;
+  $('ed').innerHTML=h;
+}
 
 /* ---- sheet: template follows the most recently added visible layer ---- */
 const tpl=()=>{const o=[...LY].reverse().find(x=>x.vis);return o?o.tk:$('type').value};
-function pick(){const v=$('type').value;if(v=='vic'){if($('base').value!='r')setBase('r')}else if($('base').value=='r')setBase('g');sheet()}
+function pick(){const v=$('type').value;if(v=='vic'){if($('base').value!='r')setBase('r')}else if($('base').value=='r')setBase('g');if(!LY.some(x=>x.vis))editType=v;sheet();renderEd()}
 function sheet(){const k=tpl(),T=TT[k],vic=!!T.vic,sh=$('sheet'),nm=$('f_tank').value.trim()||'Tank',id=$('f_id').value.trim(),par=$('f_par').value.trim();
+const tc=T.tankCol||'#0df3cc',tl=(T.tankLbl||'{name} Location').replace(/\{name\}/gi,nm);
+if(TM._tc!==tc){TM._tc=tc;TM.setIcon(L.divIcon({className:'tkdot',html:`<i style="background:${tc}"></i>`,iconSize:[0,0]}))}
 sh.classList.toggle('vic',vic);
-$('vb_name').textContent=nm;$('vb_id').textContent=id;$('vb_loc').textContent=nm+' Location';
+$('vb_title').textContent=T.title;$('vb_name').textContent=nm;$('vb_id').textContent=id;$('vb_loc').textContent=tl;
+$('vb_rl').style.color=T.tankTxtCol||'#e00000';$('vb_dot').style.background=tc;
 $('s_name').textContent=nm;$('s_id').textContent=id;$('s_title').textContent=T.title;
 $('pbox').textContent='Population At Risk (PAR) : '+par;
 $('srcbox').textContent='Source:-\n'+$('f_src').value.trim();
-$('lbox').classList.toggle('vu',k=='vuln');if(!vic){const tk=`<div class="tk"><i></i><span>${esc(nm)} Location</span></div>`;
-$('lbox').innerHTML=(T.tankFirst?tk:'')+`<div class="h">${esc(T.head)}</div><div class="it">${T.cols.map((c,i)=>`<div class="r"><i style="background:${c}"></i><span>${esc(T.labels[i])}</span></div>`).join('')}</div>`+(T.tankFirst?'':tk)}
+const lb=$('lbox');lb.classList.toggle('vu',k=='vuln');lb.classList.toggle('dense',k!='vuln'&&T.cols.length>5);
+if(!vic){const tk=T.showTank!==false?`<div class="tk"><i style="background:${tc}"></i><span>${esc(tl)}</span></div>`:'';
+lb.innerHTML=(T.tankFirst?tk:'')+`<div class="h">${esc(T.head)}</div><div class="it">${T.cols.map((c,i)=>`<div class="r"><i style="background:${c}"></i><span>${esc(T.labels[i]??'')}</span></div>`).join('')}</div>`+(T.tankFirst?'':tk)}
 map.invalidateSize();upd()}
 
 /* ---- page size ---- */
